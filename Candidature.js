@@ -1,17 +1,17 @@
 document.addEventListener("DOMContentLoaded", function () {
 
-    const motivation = document.getElementById("motivation");
-    const counter = document.getElementById("counter");
-
     const form = document.getElementById("applicationForm");
 
-    const engagement1 = document.getElementById("engagement1");
-    const engagement2 = document.getElementById("engagement2");
+    const motivation =
+        document.getElementById("motivation");
+
+    const counter =
+        document.getElementById("counter");
 
 
-    /* ==============================
+    /* =====================================
        COMPTEUR MOTIVATION
-    =============================== */
+    ===================================== */
 
     if (motivation && counter) {
 
@@ -25,88 +25,285 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
-    /* ==============================
+    /* =====================================
        FORMULAIRE
-    =============================== */
+    ===================================== */
 
-    if (form) {
-
-        form.addEventListener("submit", function (event) {
-
-            event.preventDefault();
+    if (!form) {
+        return;
+    }
 
 
-            const nom =
-                document.getElementById("nom").value.trim();
+    form.addEventListener("submit", async function (event) {
 
-            const email =
-                document.getElementById("email").value.trim();
-
-            const motivationValue =
-                motivation.value.trim();
+        event.preventDefault();
 
 
-            /* Vérification nom */
+        /* =====================================
+           RÉCUPÉRATION DES DONNÉES
+        ===================================== */
 
-            if (nom === "") {
+     const email =
+    document.getElementById("email").value.trim();
 
-                alert("Veuillez renseigner votre nom complet.");
+const whatsapp =
+    document.getElementById("whatsapp").value.trim();
 
-                return;
+const situation =
+    document.getElementById("situation").value;
 
-            }
-
-
-            /* Vérification email */
-
-            if (email === "") {
-
-                alert("Veuillez renseigner votre adresse email.");
-
-                return;
-
-            }
+const age =
+    document.getElementById("age").value;
 
 
-            /* Vérification motivation */
+        /* =====================================
+           NOM
+        ===================================== */
 
-            if (motivationValue.length < 30) {
+        if (nom === "") {
 
-                alert(
-                    "La motivation doit contenir au minimum 30 caractères."
+            alert(
+                "Veuillez renseigner votre nom complet."
+            );
+
+            return;
+        }
+
+
+        /* =====================================
+           EMAIL
+        ===================================== */
+
+        if (email === "") {
+
+            alert(
+                "Veuillez renseigner votre adresse email."
+            );
+
+            return;
+        }
+
+        /* =====================================
+   WHATSAPP
+===================================== */
+
+if (whatsapp === "") {
+
+    alert(
+        "Veuillez renseigner votre numéro WhatsApp."
+    );
+
+    return;
+}
+
+const whatsappClean =
+    whatsapp.replace(/[\s()-]/g, "");
+
+if (!/^\+?[0-9]{8,15}$/.test(whatsappClean)) {
+
+    alert(
+        "Veuillez renseigner un numéro WhatsApp valide."
+    );
+
+    return;
+}
+
+        /* =====================================
+           SITUATION MATRIMONIALE
+        ===================================== */
+
+        if (situation === "") {
+
+            alert(
+                "Veuillez sélectionner votre situation matrimoniale."
+            );
+
+            return;
+        }
+
+
+
+        /* =====================================
+           ÂGE
+        ===================================== */
+
+        if (
+            age === "" ||
+            Number(age) < 18
+        ) {
+
+            alert(
+                "Vous devez avoir au minimum 18 ans pour déposer une candidature."
+            );
+
+            return;
+        }
+
+
+    
+
+
+
+
+
+        /* =====================================
+           ENGAGEMENTS
+        ===================================== */
+
+        const engagement1 =
+            document.getElementById("engagement1");
+
+        const engagement2 =
+            document.getElementById("engagement2");
+
+
+        if (
+            !engagement1.checked ||
+            !engagement2.checked
+        ) {
+
+            alert(
+                "Veuillez accepter les deux engagements avant de continuer."
+            );
+
+            return;
+        }
+
+
+        /* =====================================
+           BOUTON
+        ===================================== */
+
+        const button =
+            form.querySelector(".continue-button");
+
+        const originalText =
+            button.textContent;
+
+        button.disabled = true;
+
+        button.textContent =
+            "Envoi en cours...";
+
+
+        /* =====================================
+           ENVOI FORMSPREE
+        ===================================== */
+
+        try {
+
+            const formData =
+                new FormData(form);
+
+
+            const response =
+                await fetch(
+                    "https://formspree.io/f/mzepljnp",
+                    {
+                        method: "POST",
+
+                        body: formData,
+
+                        headers: {
+                            "Accept":
+                                "application/json"
+                        }
+                    }
                 );
 
-                return;
 
+            /* =====================================
+               SUCCÈS
+            ===================================== */
+
+            if (response.ok) {
+
+                window.location.href =
+                    "https://new.sebpay.bj/fr/pay/demande-dinitiation-8NniK3";
+
+                return;
             }
 
 
-            /* Vérification engagements */
+            /* =====================================
+   ERREUR FORMSPREE
+===================================== */
 
-            if (!engagement1.checked || !engagement2.checked) {
+let errorMessage =
+    "Impossible d'envoyer votre candidature.";
 
-                alert(
-                    "Veuillez accepter les deux engagements avant de continuer."
-                );
+try {
 
-                return;
+    const errorData =
+        await response.json();
 
-            }
+    console.error(
+        "Réponse Formspree :",
+        errorData
+    );
 
+    if (errorData.errors) {
 
-            /*
-             * Pour l'instant, nous ne passons pas
-             * encore à la cotisation.
-             *
-             * La prochaine étape sera ajoutée
-             * lorsque nous créerons la page
-             * de cotisation.
-             */
+        errorMessage += "\n\n";
 
-            window.location.href =
-            "https://new.sebpay.bj/fr/pay/demande-dinitiation-8NniK3";
+        errorData.errors.forEach(function (error) {
+
+            errorMessage +=
+                (error.field
+                    ? error.field + " : "
+                    : "") +
+                error.message +
+                "\n";
+
         });
 
+    } else if (errorData.error) {
+
+        errorMessage +=
+            "\n\n" +
+            errorData.error;
+
+    } else if (errorData.message) {
+
+        errorMessage +=
+            "\n\n" +
+            errorData.message;
     }
+
+} catch (jsonError) {
+
+    console.error(
+        "Impossible de lire la réponse Formspree :",
+        jsonError
+    );
+
+}
+
+alert(errorMessage);
+
+        } catch (error) {
+
+            console.error(
+                "Erreur Formspree :",
+                error
+            );
+
+            alert(
+                "Impossible de contacter le service d'envoi. Vérifiez votre connexion Internet."
+            );
+
+        }
+
+
+        /* =====================================
+           RESTAURATION DU BOUTON
+        ===================================== */
+
+        button.disabled = false;
+
+        button.textContent =
+            originalText;
+
+    });
 
 });
